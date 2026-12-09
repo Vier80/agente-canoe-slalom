@@ -1,0 +1,54 @@
+# Workflow "Sonda Canoe Slalom 0.2" · versione 1 (09/12/2026)
+# Controlla da GitHub i PDF ufficiali Siwidata del kayak cross (e di K1/C1)
+# e li confronta con infoicf. Non usa segreti e non scrive in Notion.
+# Come si lancia: Actions → "Sonda Canoe Slalom 0.2" → Run workflow.
+# Serve anche sonda_canoe_slalom.py (0.1) nel repository.
+
+name: Sonda Canoe Slalom 0.2
+
+on:
+  workflow_dispatch:
+    inputs:
+      anni:
+        description: "Anni da leggere, separati da virgola (scrivere SOLO il valore, es. 2025,2026)"
+        required: false
+        default: "2025,2026"
+      tipi:
+        description: "Tipi di gara ICF (WC = Coppa del Mondo, WCH = Mondiali, CCH = Continentali)"
+        required: false
+        default: "WC,WCH,CCH"
+
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # 1. Scarica il codice del repository
+      - uses: actions/checkout@v4
+
+      # 2. Prepara Python
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 3. Installa le librerie (requests e pdfplumber)
+      - name: Installa le librerie
+        run: pip install -r requirements.txt
+
+      # 4. Lancia la sonda 0.2
+      - name: Lancia la sonda
+        run: python sonda_canoe_slalom_02.py --anni "${{ github.event.inputs.anni }}" --tipi "${{ github.event.inputs.tipi }}"
+
+      # 5. Salva rapporto, CSV e testi dei PDF di esempio
+      - name: Salva il rapporto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapporto-sonda-canoe-slalom-02
+          path: |
+            rapporto_sonda_02.txt
+            prova_kx_classifiche.csv
+            prova_kx_gare.csv
+            confronto_k1c1.csv
+            pagine/
+          if-no-files-found: warn
