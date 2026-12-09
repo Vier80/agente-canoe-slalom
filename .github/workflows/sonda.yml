@@ -1,0 +1,51 @@
+# Workflow "Sonda Canoe Slalom" · versione 1 (09/12/2026)
+# Controlla da GitHub che il sito ICF (infoicf) risponda e quanti risultati ci sono.
+# Non usa segreti e non scrive in Notion.
+# Come si lancia: Actions → "Sonda Canoe Slalom" → Run workflow.
+
+name: Sonda Canoe Slalom
+
+on:
+  workflow_dispatch:
+    inputs:
+      anni:
+        description: "Anni da leggere, separati da virgola (scrivere SOLO il valore, es. 2025,2026)"
+        required: false
+        default: "2025,2026"
+      tipi:
+        description: "Tipi di gara ICF (WC = Coppa del Mondo, WCH = Mondiali, CCH = Continentali)"
+        required: false
+        default: "WC,WCH,CCH,OQ,OTE"
+
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # 1. Scarica il codice del repository
+      - uses: actions/checkout@v4
+
+      # 2. Prepara Python
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 3. Installa la libreria requests
+      - name: Installa le librerie
+        run: pip install -r requirements.txt
+
+      # 4. Lancia la sonda
+      - name: Lancia la sonda
+        run: python sonda_canoe_slalom.py --anni "${{ github.event.inputs.anni }}" --tipi "${{ github.event.inputs.tipi }}"
+
+      # 5. Salva rapporto, CSV e pagine di esempio (si scaricano dalla pagina del lancio)
+      - name: Salva il rapporto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapporto-sonda-canoe-slalom
+          path: |
+            rapporto_sonda.txt
+            prova_sonda.csv
+            pagine/
+          if-no-files-found: warn
